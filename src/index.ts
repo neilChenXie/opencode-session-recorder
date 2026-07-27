@@ -138,9 +138,29 @@ async function handleEvent(
     case 'session.idle':
       handleSessionIdle(event as SessionIdleEvent, client, directory, saveDir);
       break;
+    case 'session.status':
+      handleSessionStatus(event, client, directory, saveDir);
+      break;
     case 'session.deleted':
       await handleSessionDeleted(event as SessionDeletedEvent, client, directory, saveDir);
       break;
+  }
+}
+
+function handleSessionStatus(
+  event: Event,
+  client: OpencodeClient,
+  directory: string,
+  saveDir: string
+): void {
+  const properties = event.properties as { sessionID?: string; status?: { type: string } };
+  if (properties?.status?.type === 'idle' && properties.sessionID) {
+    handleSessionIdle(
+      { type: 'session.idle', properties: { sessionID: properties.sessionID } } as SessionIdleEvent,
+      client,
+      directory,
+      saveDir
+    );
   }
 }
 
@@ -302,12 +322,13 @@ async function saveSessionToFile(
 
 async function convertMessages(rawMessages: RawMessage[]): Promise<MessageData[]> {
   return rawMessages.map((msg) => {
+    const info = (msg as unknown as { info?: { id: string; role: string; time?: { created?: number } } }).info || msg;
     const rawParts = (msg as unknown as { parts?: RawPart[] }).parts || [];
     return {
-      id: msg.id,
-      role: msg.role,
+      id: info.id,
+      role: info.role as 'user' | 'assistant',
       parts: rawParts.map(convertPart),
-      createdAt: msg.time?.created || Date.now(),
+      createdAt: (info as { time?: { created?: number } }).time?.created || Date.now(),
     };
   });
 }

@@ -3,6 +3,11 @@ export function truncate(text: string, maxLen: number = 500): string {
   return text.slice(0, maxLen) + "...";
 }
 
+export function stripAnsi(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, "");
+}
+
 export function formatTimestamp(date: Date): string {
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");

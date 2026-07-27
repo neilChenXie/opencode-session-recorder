@@ -209,7 +209,7 @@ describe("formatLogEntries", () => {
     expect(result).toContain("````");
   });
 
-  it("truncates long text content", () => {
+  it("does not truncate long text content", () => {
     const longText = "a".repeat(600);
     const messages: MessageData[] = [
       {
@@ -220,8 +220,90 @@ describe("formatLogEntries", () => {
       },
     ];
     const result = formatLogEntries(messages);
-    expect(result).not.toContain(longText);
-    expect(result).toContain("aaa...");
+    expect(result).toContain(longText);
+  });
+
+  it("skips step-start and step-finish parts", () => {
+    const messages: MessageData[] = [
+      {
+        id: "m1",
+        role: "assistant",
+        createdAt: new Date(2026, 6, 13, 14, 31, 0).getTime(),
+        parts: [
+          { type: "step-start" },
+          { type: "text", text: "visible response" },
+          { type: "step-finish" },
+        ],
+      },
+    ];
+    const result = formatLogEntries(messages);
+    expect(result).not.toContain("step-start");
+    expect(result).not.toContain("step-finish");
+    expect(result).toContain("visible response");
+  });
+
+  it("strips ANSI escape codes from text", () => {
+    const messages: MessageData[] = [
+      {
+        id: "m1",
+        role: "assistant",
+        createdAt: new Date(2026, 6, 13, 14, 31, 0).getTime(),
+        parts: [{ type: "text", text: "Hello \x1B[32mWorld\x1B[0m" }],
+      },
+    ];
+    const result = formatLogEntries(messages);
+    expect(result).not.toContain("\x1B[32m");
+    expect(result).toContain("Hello World");
+  });
+
+  it("strips ANSI escape codes from tool output", () => {
+    const messages: MessageData[] = [
+      {
+        id: "m1",
+        role: "assistant",
+        createdAt: new Date(2026, 6, 13, 14, 31, 0).getTime(),
+        parts: [
+          {
+            type: "tool",
+            tool: "Read",
+            state: {
+              status: "completed",
+              input: { filePath: "/project/file.ts" },
+              output: "Output \x1B[31merror\x1B[0m here",
+            },
+          },
+        ],
+      },
+    ];
+    const result = formatLogEntries(messages);
+    expect(result).not.toContain("\x1B[31m");
+    expect(result).toContain("Output error here");
+  });
+
+  it("formats tool output without leading spaces", () => {
+    const messages: MessageData[] = [
+      {
+        id: "m1",
+        role: "assistant",
+        createdAt: new Date(2026, 6, 13, 14, 31, 0).getTime(),
+        parts: [
+          {
+            type: "tool",
+            tool: "Read",
+            state: {
+              status: "completed",
+              input: { filePath: "/project/server.ts" },
+              output: "file contents",
+            },
+          },
+        ],
+      },
+    ];
+    const result = formatLogEntries(messages);
+    expect(result).toContain("file: /project/server.ts");
+    expect(result).not.toContain(" file: /project/server.ts");
+    expect(result).toContain("file contents");
+    expect(result).not.toContain(" file contents");
   });
 
   it("truncates long tool output", () => {

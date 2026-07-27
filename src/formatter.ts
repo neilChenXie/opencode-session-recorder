@@ -6,7 +6,7 @@ import type {
   FilePartData,
   ChildSessionData,
 } from "./types.js";
-import { truncate, formatTimestamp, formatDateTime, fenceLength } from "./utils.js";
+import { truncate, formatTimestamp, formatDateTime, fenceLength, stripAnsi } from "./utils.js";
 import { DEFAULT_CONFIG } from "./types.js";
 
 export function formatSession(
@@ -60,6 +60,7 @@ export function formatLogEntries(messages: MessageData[]): string {
 
     for (const part of message.parts) {
       const entryLines = formatPartEntry(part, ts, role);
+      if (entryLines.length === 0) continue;
       for (const line of entryLines) {
         lines.push(line);
       }
@@ -77,9 +78,13 @@ function formatPartEntry(part: PartData, ts: string, role: "user" | "assistant")
     return [];
   }
 
+  if (part.type === "step-start" || part.type === "step-finish") {
+    return [];
+  }
+
   if (part.type === "text" && "text" in part) {
     const textPart = part as TextPartData;
-    const content = truncate(textPart.text, DEFAULT_CONFIG.maxContentLength);
+    const content = stripAnsi(textPart.text);
     const f = "`".repeat(fenceLength(content));
 
     if (role === "assistant") {
@@ -92,18 +97,18 @@ function formatPartEntry(part: PartData, ts: string, role: "user" | "assistant")
     const toolPart = part as ToolPartData;
     const inputSummary = summarizeToolInput(toolPart.tool, toolPart.state.input || {});
     const output = toolPart.state.output
-      ? truncate(toolPart.state.output, DEFAULT_CONFIG.maxContentLength)
+      ? truncate(stripAnsi(toolPart.state.output), DEFAULT_CONFIG.maxContentLength)
       : "";
-    const error = toolPart.state.error || "";
+    const error = toolPart.state.error ? stripAnsi(toolPart.state.error) : "";
     const combined = `${inputSummary}\n${output}\n${error}`;
     const f = "`".repeat(fenceLength(combined));
 
-    const entryLines: string[] = [`${ts} [tool]:${toolPart.tool}`, f, ` ${inputSummary}`];
+    const entryLines: string[] = [`${ts} [tool]:${toolPart.tool}`, f, inputSummary];
     if (output) {
-      entryLines.push(` `, ` ${output}`);
+      entryLines.push(output);
     }
     if (error) {
-      entryLines.push(` `, ` Error: ${error}`);
+      entryLines.push(`Error: ${error}`);
     }
     entryLines.push(f);
     return entryLines;
