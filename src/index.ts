@@ -233,8 +233,10 @@ async function saveSessionToFile(
   saveDir: string
 ): Promise<void> {
   try {
-    const session = getSession(sessionID);
-    if (!session) return;
+    let session = getSession(sessionID);
+    if (!session) {
+      session = createSession(sessionID, '', '');
+    }
 
     if (session.parentID) {
       const parent = getSession(session.parentID);
