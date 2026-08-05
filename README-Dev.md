@@ -46,13 +46,13 @@ opencode-session-recorder/
 ### 1. 安装依赖
 
 ```bash
-npm install
+bun install
 ```
 
 ### 2. 构建项目
 
 ```bash
-npm run build
+bun run build
 ```
 
 使用 [tsup](https://tsup.egoist.dev/) 将 `src/index.ts` 打包为 ESM 格式输出到 `dist/`，同时生成 `.d.ts` 类型声明文件。
@@ -60,21 +60,21 @@ npm run build
 ### 3. 运行测试
 
 ```bash
-npm test          # 运行全部测试（vitest run）
-npm run test:watch  # 监听模式（vitest）
+bun test          # 运行全部测试（vitest run）
+bun run test:watch  # 监听模式（vitest）
 ```
 
 ### 4. 代码检查
 
 ```bash
-npm run lint       # ESLint 检查 src 目录下所有 .ts 文件
-npm run typecheck  # TypeScript 类型检查（不生成文件）
+bun run lint       # ESLint 检查 src 目录下所有 .ts 文件
+bun run typecheck  # TypeScript 类型检查（不生成文件）
 ```
 
 ### 5. 发布准备
 
 ```bash
-npm run prepublishOnly  # 构建后发布
+bun run prepublishOnly  # 构建后发布
 ```
 
 ## 配置文件参数说明
